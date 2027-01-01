@@ -4,11 +4,6 @@ import * as React from "react";
 import { motion, useReducedMotion } from "motion/react";
 import NumberFlow from "@number-flow/react";
 import { Liquid } from "liquid-gooey";
-import Tilt from "react-parallax-tilt";
-import { LiquidGlass } from "@creativoma/liquid-glass";
-import Particles, { ParticlesProvider } from "@tsparticles/react";
-import type { Engine, ISourceOptions } from "@tsparticles/engine";
-import { loadSlim } from "@tsparticles/slim";
 
 type BubblePricingCardProps = {
   plan?: string;
@@ -17,75 +12,91 @@ type BubblePricingCardProps = {
   features?: string[];
 };
 
-// Bubbles sit in the margin around the card: x and y are percentages of the whole stage
-const bubbles = [
-  { x: 1, y: 6, size: 74 },
-  { x: 13, y: 30, size: 30 },
-  { x: 3, y: 52, size: 52 },
-  { x: 9, y: 76, size: 84 },
-  { x: 24, y: 5, size: 38 },
-  { x: 46, y: 6, size: 22 },
-  { x: 68, y: 4, size: 46 },
-  { x: 84, y: 10, size: 66 },
-  { x: 81, y: 38, size: 28 },
-  { x: 86, y: 55, size: 58 },
-  { x: 79, y: 80, size: 78 },
-  { x: 60, y: 91, size: 32 },
-  { x: 32, y: 90, size: 44 },
+// Irregular outlines the card and blobs melt between
+const cardShapes = [
+  "72px 44px 64px 52px / 52px 76px 48px 68px",
+  "48px 80px 50px 70px / 74px 50px 66px 46px",
+  "72px 44px 64px 52px / 52px 76px 48px 68px",
+];
+const blobShapes = [
+  "62% 38% 46% 54% / 60% 44% 56% 40%",
+  "40% 60% 58% 42% / 44% 62% 38% 56%",
+  "62% 38% 46% 54% / 60% 44% 56% 40%",
 ];
 
-// Drops fall only in the side strips, so they never cross the card
-const drops = [3, 7, 12, 16, 84, 88, 93, 97];
+const blobs = [
+  { pos: "top-2 left-2 h-36 w-40", colors: "from-yellow-300 via-orange-500 to-pink-600", time: 9 },
+  { pos: "top-16 right-0 h-28 w-28", colors: "from-cyan-300 via-sky-500 to-indigo-600", time: 7 },
+  { pos: "bottom-28 left-0 h-28 w-24", colors: "from-lime-300 via-emerald-400 to-cyan-600", time: 8 },
+  { pos: "bottom-4 right-3 h-40 w-36", colors: "from-pink-400 via-fuchsia-500 to-violet-700", time: 10 },
+];
 
-const dropShape = "absolute h-3.5 w-2.5 rounded-[50%_50%_50%_50%/65%_65%_35%_35%] bg-linear-to-b from-sky-200 to-sky-500";
-
-// Must stay outside the component: the provider needs a stable function
-async function initParticles(engine: Engine) {
-  await loadSlim(engine);
-}
-
-// Tiny rising bubbles. The card is drawn above them, so they only show around it
-const fizz: ISourceOptions = {
-  fullScreen: { enable: false },
-  background: { color: "transparent" },
-  detectRetina: true,
-  fpsLimit: 60,
-  particles: {
-    number: { value: 45 },
-    shape: { type: "circle" },
-    paint: { fill: { enable: true, color: { value: "#7dd3fc" }, opacity: 0.2 }, stroke: { width: 1, color: { value: "#38bdf8" }, opacity: 0.7 } },
-    size: { value: { min: 2, max: 8 } },
-    move: { enable: true, direction: "top", speed: { min: 0.3, max: 1.2 }, random: true, outModes: { default: "out" } },
-  },
-};
+const drips = [
+  { x: 46, w: 24, h: 48, time: 4.2 },
+  { x: 100, w: 18, h: 30, time: 3.4 },
+  { x: 160, w: 30, h: 62, time: 5 },
+  { x: 222, w: 18, h: 36, time: 3.8 },
+  { x: 268, w: 22, h: 52, time: 4.6 },
+];
 
 // Two droplets that merge into one and split apart again
-function GooeyDrops({ className, delay }: { className: string; delay: number }) {
+function GooeyDrops({ className, color }: { className: string; color: string }) {
   const [apart, setApart] = React.useState(false);
   React.useEffect(() => {
-    let timer: ReturnType<typeof setInterval>;
-    const start = setTimeout(() => {
-      setApart(true);
-      timer = setInterval(() => setApart((v) => !v), 3000);
-    }, delay);
-    return () => {
-      clearTimeout(start);
-      clearInterval(timer);
-    };
-  }, [delay]);
+    const timer = setInterval(() => setApart((v) => !v), 2600);
+    return () => clearInterval(timer);
+  }, []);
 
   return (
     <div className={`absolute isolate size-20 ${className}`}>
-      <Liquid blur={6} contrast={18} fill="#38bdf8" style={{ width: 80, height: 80 }}>
-        {/* The library draws each item at its wrapper size, so the child must give it a size */}
-        <Liquid.Item x={0} y={0} transition="bouncy" radius={16} style={{ position: "absolute", left: 24, top: 8 }}>
-          <div style={{ width: 32, height: 32 }} />
+      <Liquid blur={6} contrast={18} fill={color} style={{ width: 80, height: 80 }}>
+        <Liquid.Item x={0} y={0} transition="bouncy" radius={18} style={{ position: "absolute", left: 22, top: 4 }}>
+          <div style={{ width: 36, height: 36 }} />
         </Liquid.Item>
-        <Liquid.Item x={0} y={apart ? 38 : 4} transition="bouncy" radius={10} style={{ position: "absolute", left: 30, top: 14 }}>
+        <Liquid.Item x={0} y={apart ? 40 : 4} transition="bouncy" radius={10} style={{ position: "absolute", left: 30, top: 14 }}>
           <div style={{ width: 20, height: 20 }} />
         </Liquid.Item>
       </Liquid>
     </div>
+  );
+}
+
+// Paint dripping from the card's bottom edge; the SVG filter makes it gooey
+function Drips({ still }: { still: boolean }) {
+  const filterId = `goo-${React.useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+
+  return (
+    <svg aria-hidden viewBox="0 0 320 130" className="pointer-events-none absolute inset-x-8 top-full -mt-4 block overflow-visible">
+      <filter id={filterId} x="-20%" y="-40%" width="140%" height="200%" colorInterpolationFilters="sRGB">
+        <feGaussianBlur stdDeviation="6" />
+        <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10" />
+      </filter>
+      <g filter={`url(#${filterId})`} fill="#3b1fc9">
+        <rect x="16" y="-12" width="288" height="32" rx="16" />
+        {drips.map((d) => (
+          <React.Fragment key={d.x}>
+            <motion.rect
+              x={d.x - d.w / 2}
+              y={0}
+              width={d.w}
+              rx={d.w / 2}
+              initial={{ height: d.h }}
+              animate={still ? undefined : { height: [d.h * 0.6, d.h * 1.25, d.h * 0.6] }}
+              transition={{ duration: d.time, repeat: Infinity, ease: "easeInOut" }}
+            />
+            {!still && (
+              <motion.circle
+                cx={d.x}
+                r={d.w / 3}
+                initial={{ cy: d.h, opacity: 0 }}
+                animate={{ cy: [d.h * 0.7, d.h + 55], opacity: [1, 1, 0] }}
+                transition={{ duration: d.time / 2, delay: d.time / 2, repeat: Infinity, repeatDelay: d.time / 2, ease: "easeIn" }}
+              />
+            )}
+          </React.Fragment>
+        ))}
+      </g>
+    </svg>
   );
 }
 
@@ -96,96 +107,77 @@ export default function BubblePricingCard({
   features = ["Unlimited projects", "Priority support", "Custom domain"],
 }: BubblePricingCardProps) {
   const [yearly, setYearly] = React.useState(false);
-  const reduced = useReducedMotion();
-  const particlesId = `bubbles-${React.useId().replace(/[^a-zA-Z0-9]/g, "")}`;
-  const price = yearly ? yearlyPrice : monthlyPrice;
+  const still = !!useReducedMotion();
 
   return (
-    <div className="relative w-full max-w-xl overflow-hidden px-16 py-24 sm:px-28">
+    <div className="relative w-full max-w-xl px-8 pt-16 pb-36 sm:px-24">
       <div aria-hidden className="pointer-events-none absolute inset-0">
-        {!reduced && (
-          <ParticlesProvider init={initParticles}>
-            <Particles id={particlesId} options={fizz} className="absolute inset-0" />
-          </ParticlesProvider>
-        )}
-        {!reduced && (
+        {blobs.map((b) => (
+          <motion.div
+            key={b.pos}
+            className={`absolute bg-linear-to-br shadow-[inset_-10px_-12px_24px_rgba(0,0,0,.25),inset_10px_10px_18px_rgba(255,255,255,.45)] ${b.pos} ${b.colors}`}
+            initial={{ borderRadius: blobShapes[0] }}
+            animate={still ? undefined : { borderRadius: blobShapes, y: [0, -16, 0], rotate: [0, 14, 0] }}
+            transition={{ duration: b.time, repeat: Infinity, ease: "easeInOut" }}
+          />
+        ))}
+        {!still && (
           <>
-            <GooeyDrops className="top-[18%] left-[2%]" delay={500} />
-            <GooeyDrops className="top-[62%] right-[1%]" delay={2000} />
+            <GooeyDrops className="top-1/3 left-1" color="#ffd60a" />
+            <GooeyDrops className="top-1/2 right-1" color="#22d3ee" />
           </>
         )}
-        {bubbles.map((b, i) => (
-          <motion.div
-            key={i}
-            className="absolute rounded-full border border-sky-400/50 bg-[radial-gradient(circle_at_30%_28%,rgba(255,255,255,.95)_0_6%,rgba(186,230,253,.35)_20%,rgba(129,140,248,.12)_60%,rgba(232,121,249,.4))] shadow-[inset_0_0_14px_rgba(125,211,252,.55)]"
-            style={{ left: `${b.x}%`, top: `${b.y}%`, width: b.size, height: b.size }}
-            animate={reduced ? undefined : { y: [0, -14, 0], x: [0, i % 2 ? 6 : -6, 0], scale: [1, 1.06, 1] }}
-            transition={{ duration: 6 + (i % 5), delay: i * 0.3, repeat: Infinity, ease: "easeInOut" }}
-          >
-            {/* a drop that slides down inside the bubble */}
-            {!reduced && b.size > 40 && (
-              <motion.span
-                className={`${dropShape} left-1/2 -ml-1`}
-                animate={{ top: ["12%", "68%"], opacity: [0, 1, 0], scale: [0.5, 0.9, 0.7] }}
-                transition={{ duration: 2.8, delay: i * 0.45, repeat: Infinity, repeatDelay: 1, ease: "easeIn" }}
-              />
-            )}
-          </motion.div>
-        ))}
-        {!reduced &&
-          drops.map((left, i) => (
-            <motion.span
-              key={left}
-              className={dropShape}
-              style={{ left: `${left}%` }}
-              initial={{ top: "-5%", opacity: 0 }}
-              animate={{ top: ["-5%", "105%"], opacity: [0, 1, 1, 0] }}
-              transition={{ duration: 3.6 + (i % 3), delay: (i * 0.7) % 3.5, repeat: Infinity, ease: "easeIn" }}
-            />
-          ))}
       </div>
 
-      <Tilt tiltEnable={!reduced} tiltMaxAngleX={6} tiltMaxAngleY={6} glareEnable={!reduced} glareMaxOpacity={0.25} glareColor="#7dd3fc" glarePosition="all" glareBorderRadius="2rem" transitionSpeed={1800} className="relative">
-      <motion.div
-        className="relative rounded-[2rem] border border-sky-300/50 bg-white p-7 text-center text-zinc-900 shadow-2xl shadow-sky-500/20 dark:border-sky-400/20 dark:bg-zinc-950 dark:text-zinc-50"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 1.2, ease: "easeOut" }}
-      >
-        <p className="text-lg font-semibold text-sky-600 dark:text-sky-400">{plan} Plan</p>
+      <div className="relative">
+        {/* loose outline that drifts around the liquid */}
+        <motion.div
+          aria-hidden
+          className="pointer-events-none absolute -inset-3 border border-white/60"
+          initial={{ borderRadius: cardShapes[1] }}
+          animate={still ? undefined : { borderRadius: [cardShapes[1], cardShapes[0], cardShapes[1]], rotate: [-2, 2, -2] }}
+          transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}
+        />
+        <Drips still={still} />
+        <motion.div
+          className="relative bg-linear-to-b from-[#e11d74] via-[#9b1fd6] to-[#3b1fc9] px-7 py-9 text-center text-white"
+          initial={{ borderRadius: cardShapes[0] }}
+          animate={still ? undefined : { borderRadius: cardShapes }}
+          transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
+        >
+          <span aria-hidden className="absolute top-5 left-8 h-8 w-16 rounded-tl-[2rem] border-t-4 border-l-4 border-white/70" />
+          <p className="text-xl font-bold">{plan} Plan</p>
 
-        <div className="mt-4 flex h-18 items-baseline justify-center gap-1">
-          <NumberFlow className="text-6xl font-extrabold tabular-nums" value={price} format={{ style: "currency", currency: "USD", maximumFractionDigits: 0 }} locales="en-US" transformTiming={{ duration: 900, easing: "ease-out" }} />
-          <span className="text-zinc-500 dark:text-zinc-400">/month</span>
-        </div>
+          <div className="mt-4 flex h-18 items-baseline justify-center gap-1">
+            <NumberFlow className="text-6xl font-extrabold tabular-nums" value={yearly ? yearlyPrice : monthlyPrice} format={{ style: "currency", currency: "USD", maximumFractionDigits: 0 }} locales="en-US" />
+            <span className="text-white/85">/month</span>
+          </div>
 
-        <LiquidGlass className="mx-auto mt-6 w-fit rounded-full border border-sky-300/40" tintColor="rgba(56, 189, 248, .14)" backdropBlur={6}>
-        <label className="flex cursor-pointer items-center justify-center gap-3 px-5 py-2.5 text-sm font-medium">
-          <span>Monthly</span>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={yearly}
-            aria-label="Yearly billing"
-            onClick={() => setYearly(!yearly)}
-            className={`flex h-8 w-14 cursor-pointer rounded-full p-1 transition-colors duration-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 ${yearly ? "justify-end bg-sky-500" : "justify-start bg-zinc-300 dark:bg-zinc-700"}`}
-          >
-            <motion.span layout className="size-6 rounded-full bg-[radial-gradient(circle_at_32%_30%,#fff_35%,#bae6fd)] shadow" transition={{ type: "spring", stiffness: 300, damping: 20 }} />
-          </button>
-          <span>Yearly</span>
-        </label>
-        </LiquidGlass>
+          <div className="mx-auto mt-5 flex w-fit items-center gap-3 rounded-full bg-black/25 px-5 py-2.5 text-sm font-semibold">
+            <span>Monthly</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={yearly}
+              aria-label="Yearly billing"
+              onClick={() => setYearly(!yearly)}
+              className={`flex h-8 w-14 cursor-pointer rounded-full p-1 transition-colors duration-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${yearly ? "justify-end bg-cyan-400" : "justify-start bg-white/30"}`}
+            >
+              <motion.span layout className="size-6 rounded-full bg-yellow-300 shadow" transition={{ type: "spring", stiffness: 300, damping: 18 }} />
+            </button>
+            <span>Yearly</span>
+          </div>
 
-        <ul className="mt-7 space-y-3 border-t border-zinc-200 pt-6 text-sm dark:border-zinc-800">
-          {features.map((feature) => (
-            <li key={feature} className="flex items-center justify-center gap-2">
-              <span aria-hidden className="size-2 rounded-full bg-sky-400" />
-              {feature}
-            </li>
-          ))}
-        </ul>
-      </motion.div>
-      </Tilt>
+          <ul className="mt-7 space-y-3 text-sm font-medium">
+            {features.map((feature) => (
+              <li key={feature} className="flex items-center justify-center gap-2">
+                <span aria-hidden className="size-2.5 rounded-[60%_40%_55%_45%] bg-yellow-300" />
+                {feature}
+              </li>
+            ))}
+          </ul>
+        </motion.div>
+      </div>
     </div>
   );
 }
