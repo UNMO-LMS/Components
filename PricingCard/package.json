@@ -1,0 +1,29 @@
+{
+  "name": "pricing-card-preview",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@animateicons/react": "0.13.1",
+    "@animateicons/react": "^0.13.1",
+    "@number-flow/react": "0.6.2",
+    "@paper-design/shaders-react": "0.0.84",
+    "lucide-react": "1.98.0",
+    "motion": "15.1.0",
+    "radix-ui": "1.10.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "6.4.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "~5.9",
+    "vite": "8.4.6"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "name": "bubble-pricing-card-preview",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@number-flow/react": "0.6.2",
+    "liquid-gooey": "0.2.2",
+    "react-parallax-tilt": "1.7.366",
+    "@creativoma/liquid-glass": "^1.6.0",
+    "@number-flow/react": "^0.6.2",
+    "@tsparticles/engine": "^4.6.0",
+    "@tsparticles/react": "^4.6.0",
+    "@tsparticles/slim": "^4.6.0",
+    "liquid-gooey": "^0.2.2",
+    "motion": "15.1.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-parallax-tilt": "^1.7.366"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "6.4.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "~5.9",
+    "vite": "8.4.6"
+  }
+}

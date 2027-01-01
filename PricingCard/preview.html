@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>PricingCard preview</title>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<script src="https://cdn.jsdelivr.net/npm/react@18/umd/react.development.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7/babel.min.js"></script>
+</head>
+<body class="flex min-h-screen items-center justify-center bg-zinc-100 p-8 dark:bg-zinc-900">
+<div id="root" class="flex w-full justify-center">Loading...</div>
+<script type="text/plain" id="source">
+"use client";
+
+import * as React from "react";
+
+type Billing = "monthly" | "yearly";
+
+type PricingCardProps = {
+  plan?: string;
+  monthlyPrice?: number;
+  yearlyPrice?: number;
+  developers?: number;
+  onSelect?: (order: { billing: Billing; total: number; currency: string; addons: string[] }) => void;
+};
+
+const currencies = {
+  USD: { symbol: "$", rate: 1 },
+  EUR: { symbol: "\u20ac", rate: 0.92 },
+  PKR: { symbol: "Rs ", rate: 280 },
+};
+
+const addonList = [
+  { id: "support", label: "24/7 support", price: 5 },
+  { id: "analytics", label: "Advanced analytics", price: 8 },
+  { id: "domain", label: "Custom domain", price: 3 },
+];
+
+const taglines = ["Ship faster.", "Scale without limits.", "Built for developers."];
+const sizes = { S: 14, M: 16, L: 18 };
+const widths = { Mobile: 340, Tablet: 560, Desktop: 860 };
+const MIN = 300;
+const MAX = 860;
+
+const styles = `
+.pc { --bg: rgba(12,12,18,.95); --fg: #fafafa; --muted: #a1a1aa; --line: rgba(255,255,255,.12); --soft: rgba(255,255,255,.06); position: relative; max-width: 100%; color: var(--fg); text-align: left; font-family: system-ui, sans-serif; line-height: 1.4; }
+.pc[data-theme="light"] { --bg: rgba(255,255,255,.93); --fg: #18181b; --muted: #52525b; --line: rgba(0,0,0,.12); --soft: rgba(0,0,0,.05); }
+.pc *, .pc *::before, .pc *::after { box-sizing: border-box; }
+.pc button, .pc select { font: inherit; color: inherit; cursor: pointer; }
+.pc :focus-visible { outline: 2px solid #818cf8; outline-offset: 2px; }
+.pc-frame { position: relative; overflow: hidden; border-radius: 28px; padding: 2px; background: var(--line); container-type: inline-size; animation: pc-enter 1.6s ease-out both; }
+.pc-border { position: absolute; inset: -60%; background: conic-gradient(transparent 55%, #6366f1, #e879f9, #22d3ee, transparent); animation: pc-spin 14s linear infinite; }
+.pc-body { position: relative; overflow: hidden; border-radius: 26px; background: var(--bg); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); padding: 1.5em; min-height: 500px; }
+.pc-blob { position: absolute; width: 260px; height: 260px; border-radius: 50%; filter: blur(70px); opacity: .35; pointer-events: none; animation: pc-drift 16s ease-in-out infinite; }
+.pc-content { position: relative; display: grid; gap: 1.5em; }
+.pc-col { display: grid; gap: 1.1em; align-content: start; min-width: 0; }
+@container (min-width: 620px) { .pc-content { grid-template-columns: 1fr 1fr; } }
+.pc-row { display: flex; flex-wrap: wrap; align-items: center; gap: .75em; justify-content: var(--justify); }
+.pc-between { display: flex; align-items: center; justify-content: space-between; gap: .75em; }
+.pc-group { display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--soft); border: 1px solid var(--line); }
+.pc-group button { border: 0; background: transparent; border-radius: 9px; padding: .3em .7em; font-size: .8em; transition: background .6s, color .6s; }
+.pc-group button[aria-pressed="true"] { background: #4f46e5; color: #fff; }
+.pc-switch { display: inline-flex; align-items: center; gap: .5em; border: 0; background: none; padding: 0; font-size: .875em; }
+.pc-track { width: 46px; height: 26px; border-radius: 99px; background: var(--line); padding: 3px; transition: background .7s; }
+.pc-track::after { content: ""; display: block; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); transition: transform .7s cubic-bezier(.3,1.3,.5,1); }
+.pc-switch[aria-checked="true"] .pc-track { background: linear-gradient(90deg, #4f46e5, #c026d3); }
+.pc-switch[aria-checked="true"] .pc-track::after { transform: translateX(20px); }
+.pc-shimmer { margin: 0; font-size: 1.75em; font-weight: 800; background: linear-gradient(110deg, #6366f1 35%, #f0abfc 50%, #6366f1 65%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: pc-shimmer 7s linear infinite; }
+.pc-fade { margin: 0; color: var(--muted); font-size: .875em; animation: pc-fade 7s ease-in-out both; }
+.pc-price { font-size: 3.5em; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.pc-muted { color: var(--muted); font-size: .875em; }
+.pc-tiny { color: var(--muted); font-size: .75em; }
+.pc-badge { border-radius: 99px; padding: .25em .7em; font-size: .75em; font-weight: 600; background: rgba(16,185,129,.18); color: #10b981; animation: pc-enter 1.2s ease-out both; }
+.pc-check { display: flex; align-items: center; gap: .7em; padding: .6em .8em; border: 1px solid var(--line); border-radius: 12px; background: var(--soft); cursor: pointer; font-size: .875em; transition: border-color .6s, transform .6s; animation: pc-enter 1.4s ease-out both; }
+.pc-check:hover { transform: translateX(4px); border-color: #6366f1; }
+.pc-check input { width: 1.1em; height: 1.1em; accent-color: #6366f1; margin: 0; }
+.pc-check span:last-child { margin-left: auto; color: var(--muted); }
+.pc-select { border: 1px solid var(--line); border-radius: 10px; background: var(--soft); padding: .35em .6em; font-size: .875em !important; }
+.pc-select option { color: #18181b; }
+.pc-range { width: 100%; accent-color: #6366f1; }
+.pc-cta { position: relative; overflow: hidden; width: 100%; border: 0; border-radius: 14px; padding: .85em; font-weight: 600; color: #fff !important; background: linear-gradient(90deg, #4f46e5, #c026d3); transition: filter .6s, transform .3s; }
+.pc-cta:hover { filter: brightness(1.12); }
+.pc-cta:active { transform: scale(.97); }
+.pc-cta::after { content: ""; position: absolute; top: 0; bottom: 0; width: 30%; transform: skewX(-20deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.4), transparent); animation: pc-shine 8s ease-in-out infinite; }
+.pc-icon { position: relative; width: 56px; height: 56px; flex: none; overflow: hidden; border-radius: 16px; background: linear-gradient(135deg, #6366f1, #d946ef); animation: pc-float 7s ease-in-out infinite; }
+.pc-icon canvas { display: block; width: 100%; height: 100%; }
+.pc-icon svg { position: absolute; inset: 0; margin: auto; width: 28px; height: 28px; }
+.pc-overlay { position: absolute; inset: 0; z-index: 5; border: 0; padding: 0; background: rgba(0,0,0,.3); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); opacity: 0; visibility: hidden; transition: opacity .8s, visibility .8s; }
+.pc-drawer { position: absolute; top: 0; bottom: 0; right: 0; z-index: 6; width: min(320px, 90%); display: flex; flex-direction: column; gap: 1em; padding: 1.5em; overflow-y: auto; background: var(--bg); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); border-left: 1px solid var(--line); transform: translateX(100%); visibility: hidden; transition: transform .8s cubic-bezier(.22,1,.36,1), visibility .8s; }
+.pc-open .pc-overlay { opacity: 1; visibility: visible; }
+.pc-open .pc-drawer { transform: none; visibility: visible; }
+.pc-resizer { position: absolute; top: 50%; right: -14px; width: 10px; height: 72px; margin-top: -36px; border: 0; border-radius: 99px; background: #6366f1; cursor: ew-resize !important; touch-action: none; }
+@media (max-width: 480px) { .pc-resizer { display: none; } .pc-body { padding: 1em; } }
+@keyframes pc-enter { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes pc-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes pc-fade { 0%, 100% { opacity: 0; transform: translateY(6px); } 25%, 75% { opacity: 1; transform: none; } }
+@keyframes pc-spin { to { transform: rotate(360deg); } }
+@keyframes pc-float { 50% { transform: translateY(-5px); } }
+@keyframes pc-drift { 50% { transform: translate(60px, 50px) scale(1.2); } }
+@keyframes pc-shine { 0% { left: -40%; } 50%, 100% { left: 130%; } }
+@media (prefers-reduced-motion: reduce) { .pc *, .pc *::before, .pc *::after { animation: none !important; transition: none !important; } }
+`;
+
+function useCounter(target: number, duration = 2200) {
+  const [value, setValue] = React.useState(0);
+  const current = React.useRef(0);
+  React.useEffect(() => {
+    const from = current.current;
+    let frame = 0;
+    let start = 0;
+    const tick = (time: number) => {
+      if (!start) start = time;
+      const progress = Math.min((time - start) / duration, 1);
+      current.current = from + (target - from) * (1 - Math.pow(1 - progress, 3));
+      setValue(Math.round(current.current));
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target, duration]);
+  return value;
+}
+
+const fragmentShader = `
+precision mediump float;
+uniform float t;
+void main() {
+  vec2 uv = gl_FragCoord.xy / 112.0;
+  float a = sin(uv.x * 6.0 + t) + sin(uv.y * 5.0 - t * 1.3) + sin((uv.x + uv.y) * 4.0 + t * 0.7);
+  vec3 color = 0.55 + 0.45 * cos(a + vec3(0.0, 1.6, 3.2) + 3.6);
+  gl_FragColor = vec4(color * vec3(0.8, 0.65, 1.0), 1.0);
+}
+`;
+
+function ShaderIcon() {
+  const ref = React.useRef<HTMLCanvasElement>(null);
+  React.useEffect(() => {
+    const gl = ref.current?.getContext("webgl");
+    if (!gl) return;
+    const program = gl.createProgram()!;
+    const add = (type: number, source: string) => {
+      const shader = gl.createShader(type)!;
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      gl.attachShader(program, shader);
+    };
+    add(gl.VERTEX_SHADER, "attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }");
+    add(gl.FRAGMENT_SHADER, fragmentShader);
+    gl.linkProgram(program);
+    gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const position = gl.getAttribLocation(program, "p");
+    gl.enableVertexAttribArray(position);
+    gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+    const time = gl.getUniformLocation(program, "t");
+    let frame = 0;
+    const draw = (ms: number) => {
+      gl.uniform1f(time, ms / 2200);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  return (
+    <div className="pc-icon">
+      <canvas ref={ref} width={112} height={112} />
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="white">
+        <path d="M13 2 4 14h6l-1 8 9-12h-6z" />
+      </svg>
+    </div>
+  );
+}
+
+function Switch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (next: boolean) => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} className="pc-switch" onClick={() => onChange(!checked)}>
+      <span aria-hidden="true" className="pc-track" />
+      {label}
+    </button>
+  );
+}
+
+function Segmented<T extends string>({ label, options, value, onChange }: { label: string; options: T[]; value: T; onChange: (next: T) => void }) {
+  return (
+    <div role="group" aria-label={label} className="pc-group">
+      {options.map((option) => (
+        <button key={option} type="button" aria-pressed={value === option} onClick={() => onChange(option)}>
+          {option}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export default function PricingCard({
+  plan = "Pro",
+  monthlyPrice = 19,
+  yearlyPrice = 15,
+  developers = 12480,
+  onSelect,
+}: PricingCardProps) {
+  const [yearly, setYearly] = React.useState(false);
+  const [dark, setDark] = React.useState(true);
+  const [currency, setCurrency] = React.useState<keyof typeof currencies>("USD");
+  const [seats, setSeats] = React.useState(1);
+  const [addons, setAddons] = React.useState<string[]>([]);
+  const [size, setSize] = React.useState<keyof typeof sizes>("M");
+  const [align, setAlign] = React.useState<"Left" | "Center" | "Right">("Left");
+  const [width, setWidth] = React.useState(MAX);
+  const [open, setOpen] = React.useState(false);
+  const [line, setLine] = React.useState(0);
+  const root = React.useRef<HTMLDivElement>(null);
+  const drag = React.useRef<{ x: number; width: number } | null>(null);
+
+  const { symbol, rate } = currencies[currency];
+  const base = yearly ? yearlyPrice : monthlyPrice;
+  const chosen = addonList.filter((addon) => addons.includes(addon.id));
+  const perMonth = base * seats + chosen.reduce((sum, addon) => sum + addon.price, 0);
+  const total = useCounter(Math.round(perMonth * rate));
+  const users = useCounter(developers, 3500);
+  const money = (usd: number) => symbol + Math.round(usd * rate).toLocaleString("en-US");
+
+  React.useEffect(() => {
+    const timer = setInterval(() => setLine((n) => n + 1), 7000);
+    return () => clearInterval(timer);
+  }, []);
+
+  React.useEffect(() => {
+    if (!open) return;
+    const close = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [open]);
+
+  const clamp = (value: number) => Math.max(MIN, Math.min(MAX, value));
+  const current = () => root.current?.offsetWidth ?? width;
+  const justify = { Left: "flex-start", Center: "center", Right: "flex-end" }[align];
+  const textAlign = align.toLowerCase() as "left" | "center" | "right";
+
+  return (
+    <div
+      ref={root}
+      className={open ? "pc pc-open" : "pc"}
+      data-theme={dark ? "dark" : "light"}
+      style={{ width, fontSize: sizes[size], textAlign, ["--justify" as string]: justify }}
+    >
+      <style>{styles}</style>
+      <div className="pc-frame">
+        <div aria-hidden="true" className="pc-border" />
+        <div className="pc-body">
+          <div aria-hidden="true" className="pc-blob" style={{ top: -60, left: -40, background: "#6366f1" }} />
+          <div aria-hidden="true" className="pc-blob" style={{ bottom: -60, right: -40, background: "#d946ef", animationDelay: "-8s" }} />
+
+          <div className="pc-content">
+            <div className="pc-col">
+              <div className="pc-row">
+                <ShaderIcon />
+                <div>
+                  <p className="pc-shimmer">{plan} Plan</p>
+                  <p key={line} className="pc-fade">{taglines[line % taglines.length]}</p>
+                </div>
+              </div>
+
+              <div className="pc-row">
+                <Switch label="Yearly" checked={yearly} onChange={setYearly} />
+                <Switch label="Dark" checked={dark} onChange={setDark} />
+                <select aria-label="Currency" className="pc-select" value={currency} onChange={(e) => setCurrency(e.target.value as keyof typeof currencies)}>
+                  {Object.keys(currencies).map((code) => (
+                    <option key={code}>{code}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="pc-row">
+                <span className="pc-price">{symbol}{total.toLocaleString("en-US")}</span>
+                <span className="pc-muted">/month</span>
+                {yearly && monthlyPrice > yearlyPrice && (
+                  <span className="pc-badge">Save {Math.round((1 - yearlyPrice / monthlyPrice) * 100)}%</span>
+                )}
+              </div>
+
+              <label>
+                <span className="pc-muted">Team size: <b>{seats}</b></span>
+                <input type="range" className="pc-range" min={1} max={20} value={seats} onChange={(e) => setSeats(Number(e.target.value))} />
+              </label>
+
+              <div className="pc-row">
+                <Segmented label="Text size" options={["S", "M", "L"]} value={size} onChange={setSize} />
+                <Segmented label="Alignment" options={["Left", "Center", "Right"]} value={align} onChange={setAlign} />
+              </div>
+              <div className="pc-row">
+                <Segmented
+                  label="Preview width"
+                  options={["Mobile", "Tablet", "Desktop"]}
+                  value={(Object.keys(widths) as (keyof typeof widths)[]).find((key) => widths[key] === width) ?? ("" as keyof typeof widths)}
+                  onChange={(key) => setWidth(widths[key])}
+                />
+              </div>
+            </div>
+
+            <div className="pc-col">
+              <span className="pc-tiny">ADD-ONS</span>
+              {addonList.map((addon, i) => (
+                <label key={addon.id} className="pc-check" style={{ animationDelay: `${0.4 + i * 0.35}s` }}>
+                  <input
+                    type="checkbox"
+                    checked={addons.includes(addon.id)}
+                    onChange={() => setAddons((list) => (list.includes(addon.id) ? list.filter((id) => id !== addon.id) : [...list, addon.id]))}
+                  />
+                  {addon.label}
+                  <span>+{money(addon.price)}</span>
+                </label>
+              ))}
+
+              <button type="button" className="pc-cta" onClick={() => setOpen(true)}>Review order &rarr;</button>
+
+              <div className="pc-between">
+                <span aria-label="Rated 5 out of 5" style={{ color: "#fbbf24" }}>&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+                <span className="pc-muted"><b>{users.toLocaleString("en-US")}+</b> developers</span>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" tabIndex={-1} aria-label="Close order summary" className="pc-overlay" onClick={() => setOpen(false)} />
+          <aside className="pc-drawer" role="dialog" aria-label="Order summary">
+            <div className="pc-between">
+              <b>Order summary</b>
+              <button type="button" className="pc-select" onClick={() => setOpen(false)}>Close</button>
+            </div>
+            <div className="pc-between pc-muted">
+              <span>{plan} x {seats}</span>
+              <span>{money(base * seats)}</span>
+            </div>
+            {chosen.map((addon) => (
+              <div key={addon.id} className="pc-between pc-muted">
+                <span>{addon.label}</span>
+                <span>{money(addon.price)}</span>
+              </div>
+            ))}
+            <div className="pc-between" style={{ borderTop: "1px solid var(--line)", paddingTop: "1em" }}>
+              <b>Total / month</b>
+              <b>{money(perMonth)}</b>
+            </div>
+            <span className="pc-tiny">{yearly ? "Billed yearly." : "Billed monthly."} Exchange rates are demo values.</span>
+            <button
+              type="button"
+              className="pc-cta"
+              style={{ marginTop: "auto" }}
+              onClick={() => {
+                onSelect?.({ billing: yearly ? "yearly" : "monthly", total: Math.round(perMonth * rate), currency, addons });
+                setOpen(false);
+              }}
+            >
+              Confirm
+            </button>
+          </aside>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize card"
+        aria-valuemin={MIN}
+        aria-valuemax={MAX}
+        aria-valuenow={width}
+        className="pc-resizer"
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          drag.current = { x: e.clientX, width: current() };
+        }}
+        onPointerMove={(e) => {
+          // The card is centered, so width changes by twice the pointer distance
+          if (drag.current) setWidth(clamp(drag.current.width + (e.clientX - drag.current.x) * 2));
+        }}
+        onPointerUp={() => (drag.current = null)}
+        onPointerCancel={() => (drag.current = null)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowLeft") setWidth(clamp(current() - 20));
+          if (e.key === "ArrowRight") setWidth(clamp(current() + 20));
+        }}
+      />
+    </div>
+  );
+}
+
+</script>
+<script>
+  try {
+    var code = document.getElementById("source").textContent
+      .replace(/^\s*"use client";?/, "")
+      .replace(/^import .*$/gm, "")
+      .replace("export default function", "function");
+    var js = Babel.transform(code, {
+      filename: "PricingCard.tsx",
+      presets: ["typescript", ["react", { runtime: "classic" }]]
+    }).code;
+    var PricingCard = new Function("React", js + "; return PricingCard;")(React);
+    ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(PricingCard));
+  } catch (e) {
+    document.getElementById("root").textContent = "Error: " + e.message;
+  }
+</script>
+</body>
+</html>
