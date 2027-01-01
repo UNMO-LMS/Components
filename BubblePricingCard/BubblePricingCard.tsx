@@ -133,7 +133,7 @@ export default function BubblePricingCard({
         {/* loose outline that drifts around the liquid */}
         <motion.div
           aria-hidden
-          className="pointer-events-none absolute -inset-3 border border-white/60"
+          className="pointer-events-none absolute -inset-3 border border-violet-500/60 dark:border-white/60"
           initial={{ borderRadius: cardShapes[1] }}
           animate={still ? undefined : { borderRadius: [cardShapes[1], cardShapes[0], cardShapes[1]], rotate: [-2, 2, -2] }}
           transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}
